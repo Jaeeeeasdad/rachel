@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Critter Cheer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><text y=%2252%22 font-size=%2252%22>🐾</text></svg>">
+<meta name="claude:search" content="A cozy browser game where you tap wandering cartoon animals to score points. Every point opens a kind, cheerful message and a silly animal fact. Pastel peach, lavender and mint look. Similar to a cute tap-the-animals mood booster or pet clicker game.">
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#fff1e6;--bg2:#ffd9e8;--ink:#4a2c5a;--soft:#7d5a8c;--card:#fffaf5;--meadow:#c9f0dc;--meadow2:#b7e6ee;
+  --pink:#ff8fb8;--butter:#ffd66b;--lav:#b9a3ff;--mint:#6fdcb0;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#2a1f3d;--bg2:#3d2450;--ink:#fff0f6;--soft:#d9c3ea;--card:#3b2b52;--meadow:#2f4a5a;--meadow2:#3a3a66;}}
+:root[data-theme="dark"]{--bg:#2a1f3d;--bg2:#3d2450;--ink:#fff0f6;--soft:#d9c3ea;--card:#3b2b52;--meadow:#2f4a5a;--meadow2:#3a3a66;}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg),var(--bg2));color:var(--ink);
+  font-family:"Baloo 2","Fredoka","Trebuchet MS",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:20px 14px 28px}
+h1{font-size:clamp(2rem,7vw,3.2rem);margin:6px 0 0;letter-spacing:.5px;text-align:center}
+h1 span{display:inline-block;animation:wob 2.4s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(-10deg) scale(1.1)}}
+.sub{margin:4px 0 14px;color:var(--soft);font-size:1.05rem;text-align:center;max-width:36ch}
+.hud{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.pill{background:var(--card);border:3px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:0 4px 0 var(--ink)}
+.pill b{color:var(--pink);font-size:1.3em}
+.field{position:relative;width:min(100%,720px);height:min(62vh,460px);border-radius:32px;border:4px solid var(--ink);overflow:hidden;
+  background:radial-gradient(circle at 20% 15%,#fff8 0 8%,transparent 9%),radial-gradient(circle at 80% 25%,#fff8 0 6%,transparent 7%),
+  linear-gradient(180deg,var(--meadow2) 0 45%,var(--meadow) 45%);box-shadow:0 8px 0 var(--ink)}
+.animal{position:absolute;font-size:clamp(46px,11vw,72px);line-height:1;border:0;background:none;cursor:pointer;padding:0;
+  transition:left 2.6s ease-in-out,top 2.6s ease-in-out;filter:drop-shadow(0 6px 0 #0002);animation:hop .9s ease-in-out infinite}
+.animal:hover{transform:scale(1.2)}
+.animal:focus-visible{outline:4px dashed var(--ink);outline-offset:4px;border-radius:50%}
+@keyframes hop{50%{margin-top:-14px}}
+.pop{position:absolute;pointer-events:none;font-weight:800;font-size:1.5rem;color:var(--ink);animation:up 1s forwards;z-index:3}
+@keyframes up{to{transform:translateY(-70px) scale(1.4);opacity:0}}
+.hint{margin-top:14px;color:var(--soft);text-align:center}
+.mood{display:flex;gap:8px;margin-top:10px}
+button.btn{font:inherit;font-weight:800;background:var(--butter);color:#4a2c5a;border:3px solid var(--ink);border-radius:999px;padding:10px 22px;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.btn:focus-visible{outline:4px dashed var(--ink);outline-offset:3px}
+.veil{position:fixed;inset:0;background:#4a2c5a99;display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.veil.on{display:flex}
+.msg{background:var(--card);border:4px solid var(--ink);border-radius:30px;padding:26px 22px;max-width:400px;width:100%;text-align:center;box-shadow:0 8px 0 var(--ink);animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4) rotate(-6deg);opacity:0}}
+.msg .big{font-size:84px;line-height:1}
+.msg h2{margin:6px 0;font-size:1.5rem;color:var(--pink)}
+.msg p{margin:8px 0;font-size:1.15rem;line-height:1.45}
+.msg small{display:block;color:var(--soft);margin:10px 0 16px;font-size:.95rem}
+.heart{position:fixed;font-size:26px;pointer-events:none;z-index:11;animation:fly 1.2s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.animal,h1 span,.heart,.msg{animation:none}.animal{transition:none}}
+</style>
+</head>
+<body>
+<h1><span>🌈</span> Critter Cheer <span>🌸</span></h1>
+<p class="sub">Tap the little guys to pet them. Every pet comes with a message just for you.</p>
+<div class="hud">
+  <div class="pill">Pets: <b id="score">0</b></div>
+  <div class="pill" id="streak">Next treat at 5 🍓</div>
+</div>
+<div class="field" id="field" aria-label="Meadow with wandering animals"></div>
+<p class="hint" id="hint">Catch one. They’re friendly, promise.</p>
+<div class="mood"><button class="btn" id="more">More friends 🐾</button></div>
+
+<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="msg">
+    <div class="big" id="mEmoji">🐶</div>
+    <h2 id="mt">Woof!</h2>
+    <p id="mBody"></p>
+    <small id="mFact"></small>
+    <button class="btn" id="close">Pet another 💛</button>
+  </div>
+</div>
+
+<script>
+const animals=[
+ ["🐶","Woof!","Dogs can learn over 100 words. Mostly the ones about food."],
+ ["🐱","Mew!","A cat’s purr is the sound of a tiny motor made of happiness."],
+ ["🐰","Boing!","Bunnies do a happy leap called a binky when they’re thrilled."],
+ ["🐼","Munch!","Pandas eat bamboo for up to 14 hours a day. Dedication."],
+ ["🦊","Yip!","Foxes pounce on mice using the Earth’s magnetic field. Fancy."],
+ ["🐸","Ribbit!","Frogs use their eyeballs to help swallow. Gulp, but cute."],
+ ["🐧","Squawk!","Penguins propose with a pebble. Romantic and rocky."],
+ ["🦄","Sparkle!","Unicorns aren’t real, but you are, and that’s way better."],
+ ["🐹","Squeak!","Hamsters stash snacks in their cheeks like tiny backpacks."],
+ ["🐨","Zzz…","Koalas nap about 20 hours a day. Rest is productive."],
+ ["🦦","Eep!","Otters hold hands while they sleep so they don’t drift apart."],
+ ["🐥","Peep!","Baby chicks start chatting to each other before they hatch."]
+];
+const msgs=[
+ "You’re doing better than you think.",
+ "Your smile could power a small village of ducks.",
+ "Hard days end. You’re still here, and that counts.",
+ "You deserve snacks, naps and kindness. Possibly all three.",
+ "Somewhere, an animal thinks you’re their favorite human.",
+ "Breathe in. Breathe out. You’re wonderfully you.",
+ "Small steps still move you forward.",
+ "The world is a bit brighter with you in it.",
+ "You’re allowed to rest. Even bunnies do.",
+ "Today doesn’t have to be perfect to be good.",
+ "You’re braver than a cat near a cucumber.",
+ "Proud of you for showing up today.",
+ "Your kindness leaves pawprints on people’s hearts.",
+ "Plot twist: you’re really, really lovable.",
+ "Go easy on yourself. You’re a work in progress, and a great one.",
+ "Even clouds look like cute animals if you squint.",
+ "You’ve survived every tough day so far. That’s a 100% record.",
+ "Hydrate, stretch, and accept this virtual hug. 🤗",
+ "Your laugh is a gift. Please share it soon.",
+ "Good things are padding toward you right now."
+];
+const bonus=["Treat time! You earned a whole strawberry field 🍓","Five more pets! The animals started a fan club for you 🎉","You’re on a roll! Even the grumpy cat is smiling 😸"];
+const field=document.getElementById("field"),veil=document.getElementById("veil");
+let score=0,order=[],mi=0;
+const $=id=>document.getElementById(id);
+function nextMsg(){if(mi>=order.length){order=msgs.map((_,i)=>i).sort(()=>Math.random()-.5);mi=0}return msgs[order[mi++]]}
+function rnd(max){return Math.random()*max}
+function place(el){
+  const w=field.clientWidth-80,h=field.clientHeight-80;
+  el.style.left=rnd(Math.max(w,10))+"px";el.style.top=rnd(Math.max(h,10))+"px";
+}
+function spawn(a){
+  const b=document.createElement("button");
+  b.className="animal";b.textContent=a[0];b.setAttribute("aria-label","Pet the "+a[1]);
+  b.style.animationDelay=(-rnd(1))+"s";place(b);
+  b.onclick=e=>score_(a,b,e);
+  field.appendChild(b);
+  setInterval(()=>{if(!veil.classList.contains("on"))place(b)},2700+rnd(1500));
+}
+function hearts(x,y){
+  const set=["💖","✨","🌸","⭐","💛"];
+  for(let i=0;i<10;i++){
+    const h=document.createElement("div");h.className="heart";h.textContent=set[i%5];
+    h.style.left=x+"px";h.style.top=y+"px";
+    h.style.setProperty("--x",(rnd(240)-120)+"px");h.style.setProperty("--y",(-40-rnd(160))+"px");
+    document.body.appendChild(h);setTimeout(()=>h.remove(),1300);
+  }
+}
+function score_(a,b,e){
+  score++;$("score").textContent=score;
+  const r=b.getBoundingClientRect();
+  hearts(r.left+r.width/2,r.top+r.height/2);
+  const left=5-(score%5);
+  const hit=score%5===0;
+  $("streak").textContent=hit?"Treat unlocked! 🍓":"Next treat in "+left;
+  $("mEmoji").textContent=a[0];
+  $("mt").textContent=hit?"Bonus! "+a[1]:a[1];
+  $("mBody").textContent=hit?bonus[(score/5-1)%bonus.length]+" "+nextMsg():nextMsg();
+  $("mFact").textContent="Fun fact: "+a[2];
+  $("hint").textContent="";
+  veil.classList.add("on");$("close").focus();
+  place(b);
+}
+function closeMsg(){veil.classList.remove("on");$("hint").textContent="Nice! Who’s next?"}
+$("close").onclick=closeMsg;
+veil.onclick=e=>{if(e.target===veil)closeMsg()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMsg()});
+let n=0;
+function addTwo(){for(let i=0;i<2;i++){spawn(animals[n%animals.length]);n++}}
+addTwo();addTwo();addTwo();
+$("more").onclick=()=>{if(field.children.length<18)addTwo();else $("hint").textContent="The meadow is full of cuties. Go pet them! 🐾"};
+</script>
+</body>
+</html>
